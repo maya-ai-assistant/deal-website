@@ -126,23 +126,23 @@ export function PriceComparison() {
                   <button
                     key={store}
                     onClick={() => handleBuyClick(store, product.name)}
-                    className={\`w-full flex items-center justify-between p-3 rounded-lg transition-all hover:scale-[1.02] \${
+                    className={`w-full flex items-center justify-between p-3 rounded-lg transition-all hover:scale-[1.02] ${
                       product.lowestStore === store
                         ? "bg-primary/10 border border-primary/30"
                         : "bg-muted hover:bg-muted/80"
-                    }\`}
+                    }`}
                   >
                     <div className="flex items-center gap-2">
-                      <div className={\`w-2 h-2 rounded-full \${storeColors[store]}\`} />
+                      <div className={`w-2 h-2 rounded-full ${storeColors[store]}`} />
                       <span className="text-sm font-medium">{storeNames[store]}</span>
                       {product.lowestStore === store && (
                         <Crown className="h-4 w-4 text-primary" />
                       )}
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className={\`font-bold \${
+                      <span className={`font-bold ${
                         product.lowestStore === store ? "text-neon-green" : "text-foreground"
-                      }\`}>
+                      }`}>
                         {formatPrice(product.prices[store])}
                       </span>
                       {product.lowestStore === store && (
@@ -169,19 +169,19 @@ export function PriceComparison() {
                 </th>
                 <th className="text-center py-4 px-4">
                   <div className="flex items-center justify-center gap-2">
-                    <div className={\`w-3 h-3 rounded-full \${storeColors.amazon}\`} />
+                    <div className={`w-3 h-3 rounded-full ${storeColors.amazon}`} />
                     <span className="text-foreground font-semibold">Amazon</span>
                   </div>
                 </th>
                 <th className="text-center py-4 px-4">
                   <div className="flex items-center justify-center gap-2">
-                    <div className="w-3 h-3 rounded-full bg-blue-500" />
+                    <div className={`w-3 h-3 rounded-full ${storeColors.flipkart}`} />
                     <span className="text-foreground font-semibold">Flipkart</span>
                   </div>
                 </th>
                 <th className="text-center py-4 px-4">
                   <div className="flex items-center justify-center gap-2">
-                    <div className={\`w-3 h-3 rounded-full \${storeColors.reliance}\`} />
+                    <div className={`w-3 h-3 rounded-full ${storeColors.reliance}`} />
                     <span className="text-foreground font-semibold">Reliance Digital</span>
                   </div>
                 </th>
@@ -206,9 +206,9 @@ export function PriceComparison() {
                         onClick={() => handleBuyClick("amazon", product.name)}
                         className="group inline-flex items-center gap-1 hover:text-primary transition-colors"
                       >
-                        <span className={\`font-semibold \${
+                        <span className={`font-semibold ${
                           product.lowestStore === "amazon" ? "text-neon-green" : "text-foreground group-hover:text-primary"
-                        }\`}>
+                        }`}>
                           {formatPrice(product.prices.amazon)}
                         </span>
                         {product.lowestStore === "amazon" && (
@@ -222,9 +222,9 @@ export function PriceComparison() {
                         onClick={() => handleBuyClick("flipkart", product.name)}
                         className="group inline-flex items-center gap-1 hover:text-primary transition-colors"
                       >
-                        <span className={\`font-semibold \${
+                        <span className={`font-semibold ${
                           product.lowestStore === "flipkart" ? "text-neon-green" : "text-foreground group-hover:text-primary"
-                        }\`}>
+                        }`}>
                           {formatPrice(product.prices.flipkart)}
                         </span>
                         {product.lowestStore === "flipkart" && (
@@ -238,9 +238,9 @@ export function PriceComparison() {
                         onClick={() => handleBuyClick("reliance", product.name)}
                         className="group inline-flex items-center gap-1 hover:text-primary transition-colors"
                       >
-                        <span className={\`font-semibold \${
+                        <span className={`font-semibold ${
                           product.lowestStore === "reliance" ? "text-neon-green" : "text-foreground group-hover:text-primary"
-                        }\`}>
+                        }`}>
                           {formatPrice(product.prices.reliance)}
                         </span>
                         {product.lowestStore === "reliance" && (
@@ -250,8 +250,8 @@ export function PriceComparison() {
                       </button>
                     </td>
                     <td className="text-center py-4 px-4">
-                      <Button
-                        size="sm"
+                      <Button 
+                        size="sm" 
                         className="bg-primary text-primary-foreground hover:bg-primary/90"
                         onClick={() => handleBuyClick(product.lowestStore, product.name)}
                       >
@@ -267,8 +267,8 @@ export function PriceComparison() {
         </div>
 
         <div className="text-center mt-8">
-          <Button
-            variant="outline"
+          <Button 
+            variant="outline" 
             className="border-primary text-primary hover:bg-primary/10"
             onClick={handleCompareMore}
           >
