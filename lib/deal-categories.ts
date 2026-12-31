@@ -36,14 +36,14 @@ export const dealCategories: DealCategory[] = [
 export function getDealCategory(deal: Pick<LiveDeal, "title" | "category">): DealCategory {
   const raw = String(deal.category || "").toLowerCase().replace(/[_/]+/g, "-")
   const title = String(deal.title || "").toLowerCase()
-  const source = `${raw} ${title}`.replace(/[^a-z0-9]+/g, " ").replace(/\\s+/g, " ").trim()
+  const source = `${raw} ${title}`.replace(/[^a-z0-9]+/g, " ").trim()
   const paddedSource = ` ${source} `
   const has = (terms: string[]) => terms.some((term) => paddedSource.includes(` ${term.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()} `))
 
   // Health supplements win over broad electronics/tablet category labels.
   const healthSignals = ["vitamin", "calcium", "collagen", "capsule", "supplement", "medicine", "biotin", "mg", "protein", "omega 3"]
   if (has(["tablet", "tablets"]) && has(healthSignals)) return dealCategories.find((item) => item.slug === "beauty-skincare")!
-  if (has(healthSignals) || has(["serum", "cream", "lipstick", "makeup", "face wash", "shampoo", "skincare", "sunscreen", "moisturizer"])) {
+  if (has(healthSignals.filter((term) => term !== "protein")) || has(["serum", "cream", "lipstick", "makeup", "face wash", "shampoo", "skincare", "sunscreen", "moisturizer"])) {
     return dealCategories.find((item) => item.slug === "beauty-skincare")!
   }
   if (has(["trimmer", "shaver", "beard", "perfume", "deodorant", "body spray", "attar", "grooming"])) return dealCategories.find((item) => item.slug === "mens-grooming")!
