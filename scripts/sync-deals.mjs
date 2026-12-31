@@ -68,15 +68,28 @@ function normalizeStore(record, targetUrl) {
 
 function unwrapRecord(payload) {
   if (Array.isArray(payload)) return payload;
-  for (const key of ["deals", "items", "results", "data"]) {
-    if (Array.isArray(payload && payload[key])) return payload[key];
-    if (payload && payload[key] && typeof payload[key] === "object") {
-      for (const nested of ["deals", "items", "results"]) {
-        if (Array.isArray(payload[key][nested])) return payload[key][nested];
+  const keys = ["deals", "items", "results", "products", "offers", "records", "data"];
+  for (const key of keys) {
+    const value = payload && payload[key];
+    if (Array.isArray(value)) return value;
+    if (value && typeof value === "object") {
+      for (const nested of keys) {
+        if (Array.isArray(value[nested])) return value[nested];
+        if (value[nested] && typeof value[nested] === "object") {
+          for (const deeper of ["deals", "items", "results", "products"]) {
+            if (Array.isArray(value[nested][deeper])) return value[nested][deeper];
+          }
+        }
       }
     }
   }
   return [];
+}
+
+function getNextCursor(payload) {
+  return firstValue(payload, ["next_cursor", "nextCursor", "next_page_cursor"]) ||
+    firstValue(payload && payload.pagination, ["next_cursor", "nextCursor", "next"]) ||
+    firstValue(payload && payload.meta, ["next_cursor", "nextCursor"]);
 }
 
 function toDeal(record) {
@@ -165,7 +178,7 @@ async function fetchIndianDeals() {
         }
       }
 
-      const nextCursor = firstValue(payload, ["next_cursor", "nextCursor"]);
+      const nextCursor = getNextCursor(payload);
       if (!nextCursor || seenCursors.has(String(nextCursor))) break;
       cursor = String(nextCursor);
       seenCursors.add(cursor);
