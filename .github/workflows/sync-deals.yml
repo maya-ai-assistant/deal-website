@@ -21,7 +21,10 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Sync public RSS deals to Supabase
+      - name: Validate sync script syntax
+        run: node --check scripts/sync-deals.mjs
+
+      - name: Sync Indian JSON deals to Supabase
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
