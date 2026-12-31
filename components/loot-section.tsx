@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
 import { getAmazonSearchUrl, getFlipkartSearchUrl, getMyntraSearchUrl } from "@/lib/affiliate"
-import { getSupabaseConfigStatus, type LiveDeal } from "@/lib/supabase"
+import type { LiveDeal } from "@/lib/supabase"
 
 const lootDeals = [
   {
@@ -62,8 +62,6 @@ const storeCompare = [
 
 export function LootSection() {
   const [liveDeals, setLiveDeals] = useState<LiveDeal[]>([])
-  const [fetchStatus, setFetchStatus] = useState("Loading...")
-  const supabaseConfig = getSupabaseConfigStatus()
   const [timeLeft, setTimeLeft] = useState({
     minutes: 30,
     seconds: 0,
@@ -92,17 +90,11 @@ export function LootSection() {
             deal.affiliate_url.length > 0
           )
           setLiveDeals(validDeals)
-          setFetchStatus(
-            result.status?.startsWith("Loaded:")
-              ? `Loaded: ${validDeals.length} deals`
-              : result.status || `Loaded: ${validDeals.length} deals`
-          )
         }
       })
       .catch((error: unknown) => {
         if (!cancelled) {
           setLiveDeals([])
-          setFetchStatus(`Error: ${error instanceof Error ? error.message : String(error)}`)
         }
       })
     return () => { cancelled = true }
@@ -165,16 +157,7 @@ export function LootSection() {
             <span className="text-xl font-bold">LOOT DEALS</span>
             <Flame className="h-6 w-6 animate-shake" />
           </div>
-          <div
-            role="status"
-            aria-live="polite"
-            className="mx-auto mb-4 max-w-2xl rounded-lg border border-border bg-secondary/70 px-3 py-2 text-left text-xs sm:text-sm text-muted-foreground"
-          >
-            <div>Supabase URL set: <span className="font-semibold text-foreground">{String(supabaseConfig.urlSet)}</span></div>
-            <div>Supabase ANON KEY set: <span className="font-semibold text-foreground">{String(supabaseConfig.anonKeySet)}</span></div>
-            <div className="break-words">Fetch status: <span className="font-semibold text-foreground">{fetchStatus}</span></div>
-          </div>
-          
+
           <h2 className="text-2xl md:text-4xl font-bold text-foreground mb-2">
             Grab Before It&apos;s Gone!
           </h2>
