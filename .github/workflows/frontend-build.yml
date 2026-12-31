@@ -6,6 +6,7 @@ on:
       - "app/**"
       - "components/**"
       - "lib/**"
+      - "scripts/**"
       - "package.json"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
@@ -33,5 +34,7 @@ jobs:
           version: 12.3.4
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+      - name: Check sync script syntax
+        run: node --check scripts/sync-deals.mjs
       - name: Build Next.js app
         run: pnpm run build
