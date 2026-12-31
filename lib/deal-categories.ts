@@ -27,7 +27,7 @@ export function getDealCategory(deal: Pick<LiveDeal, "title" | "category">): Dea
   const raw = String(deal.category || "").toLowerCase().replace(/[_/]+/g, "-")
   const title = String(deal.title || "").toLowerCase()
   const source = `${raw} ${title}`
-  const has = (terms: string[]) => terms.some((term) => new RegExp(`(^|[^a-z0-9])${term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z0-9]|$)`, "i").test(source))
+  const has = (terms: string[]) => terms.some((term) => new RegExp(`(^|[^a-z0-9])${term}([^a-z0-9]|$)`, "i").test(source))
 
   // Health products must be classified before any generic "tablet" or tech match.
   const healthTerms = ["vitamin", "calcium", "collagen", "capsule", "supplement", "medicine", "mg", "biotin", "skin", "hair", "women", "men health"]
