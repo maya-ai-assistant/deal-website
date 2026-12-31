@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
 import { getAmazonSearchUrl, getFlipkartSearchUrl, getMyntraSearchUrl } from "@/lib/affiliate"
+import { fetchLiveDeals, type LiveDeal } from "@/lib/supabase"
 
 const lootDeals = [
   {
@@ -60,10 +61,31 @@ const storeCompare = [
 ]
 
 export function LootSection() {
+  const [liveDeals, setLiveDeals] = useState<LiveDeal[]>([])
   const [timeLeft, setTimeLeft] = useState({
     minutes: 30,
     seconds: 0,
   })
+
+  useEffect(() => {
+    let cancelled = false
+    fetchLiveDeals()
+      .then((deals) => {
+        if (!cancelled && Array.isArray(deals)) {
+          setLiveDeals(deals.filter((deal) =>
+            deal && typeof deal.id === "string" &&
+            typeof deal.title === "string" &&
+            Number.isFinite(Number(deal.price)) &&
+            typeof deal.affiliate_url === "string" &&
+            deal.affiliate_url.length > 0
+          ))
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setLiveDeals([])
+      })
+    return () => { cancelled = true }
+  }, [])
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -158,6 +180,50 @@ export function LootSection() {
 
         {/* Loot products */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
+          {liveDeals.map((deal) => {
+            const price = Number(deal.price)
+            const originalPrice = deal.original_price == null ? null : Number(deal.original_price)
+            const discount = originalPrice && originalPrice > price
+              ? Math.round(((originalPrice - price) / originalPrice) * 100)
+              : null
+            return (
+              <Card key={`live-${deal.id}`} className="group bg-card border-2 border-primary/50 hover:border-primary transition-all duration-300 overflow-hidden relative">
+                <CardContent className="p-0">
+                  <div className="relative bg-secondary p-6">
+                    {discount !== null && (
+                      <Badge className="absolute top-3 right-3 bg-primary text-primary-foreground text-lg font-bold px-3 py-1">
+                        {discount}% OFF
+                      </Badge>
+                    )}
+                    {deal.image_url ? (
+                      <img src={deal.image_url} alt={deal.title} loading="lazy" className="h-40 w-full object-contain group-hover:scale-105 transition-transform duration-300" />
+                    ) : (
+                      <div className="h-40 flex items-center justify-center text-6xl">⚡</div>
+                    )}
+                  </div>
+                  <div className="p-4 space-y-4">
+                    <div className="flex justify-center">
+                      <Badge variant="secondary" className="font-semibold">{deal.store || "Online Store"}</Badge>
+                    </div>
+                    <h3 className="font-bold text-lg text-foreground text-center">{deal.title}</h3>
+                    <div className="flex items-center justify-center gap-3 flex-wrap">
+                      <span className="text-2xl font-bold text-neon-green">{formatPrice(price)}</span>
+                      {originalPrice !== null && Number.isFinite(originalPrice) && originalPrice > price && (
+                        <span className="text-lg text-muted-foreground line-through">{formatPrice(originalPrice)}</span>
+                      )}
+                    </div>
+                    <Button asChild className="w-full bg-primary text-primary-foreground hover:bg-primary/90 text-lg py-6">
+                      <a href={deal.affiliate_url} target="_blank" rel="noopener noreferrer sponsored">
+                        <Zap className="mr-2 h-5 w-5" />
+                        Grab Deal
+                        <ExternalLink className="ml-2 h-5 w-5" />
+                      </a>
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            )
+          })}
           {lootDeals.map((deal) => (
             <Card
               key={deal.id}
