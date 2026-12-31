@@ -207,18 +207,29 @@ async function main() {
     return;
   }
 
-  const existingResponse = await fetch(
-    SUPABASE_URL + "/rest/v1/deals?select=affiliate_url&limit=10000",
-    {
-      headers: { apikey: SERVICE_KEY, Authorization: "Bearer " + SERVICE_KEY },
-      signal: AbortSignal.timeout(20000)
+  const existingUrls = new Set();
+  const pageSize = 1000;
+  for (let offset = 0; ; offset += pageSize) {
+    const existingResponse = await fetch(
+      SUPABASE_URL + "/rest/v1/deals?select=affiliate_url&order=id.asc",
+      {
+        headers: {
+          apikey: SERVICE_KEY,
+          Authorization: "Bearer " + SERVICE_KEY,
+          Range: offset + "-" + (offset + pageSize - 1),
+          "Range-Unit": "items"
+        },
+        signal: AbortSignal.timeout(20000)
+      }
+    );
+    if (!existingResponse.ok) {
+      throw new Error("Supabase duplicate check failed: " + existingResponse.status + " " + await existingResponse.text());
     }
-  );
-  if (!existingResponse.ok) {
-    throw new Error("Supabase duplicate check failed: " + existingResponse.status + " " + await existingResponse.text());
+    const existingRows = await existingResponse.json();
+    for (const row of existingRows) if (row.affiliate_url) existingUrls.add(row.affiliate_url);
+    if (existingRows.length < pageSize) break;
   }
-  const existingRows = await existingResponse.json();
-  const existingUrls = new Set(existingRows.map((row) => row.affiliate_url));
+  console.log("Supabase duplicate check scanned " + existingUrls.size + " existing affiliate URLs.");
   const fresh = unique.filter((deal) => !existingUrls.has(deal.affiliate_url));
 
   if (!fresh.length) {
