@@ -27,8 +27,28 @@ export function getDealCategory(deal: Pick<LiveDeal, "title" | "category">): Dea
   const raw = String(deal.category || "").toLowerCase().replace(/[_/]+/g, "-")
   const title = String(deal.title || "").toLowerCase()
   const source = `${raw} ${title}`
-  // More specific categories are deliberately checked before broad fashion/electronics groups.
-  for (const category of dealCategories.slice(0, -1)) {
+  const has = (terms: string[]) => terms.some((term) => new RegExp(`(^|[^a-z0-9])${term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z0-9]|$)`, "i").test(source))
+
+  // Health products must be classified before any generic "tablet" or tech match.
+  const healthTerms = ["vitamin", "calcium", "collagen", "capsule", "supplement", "medicine", "mg", "biotin", "skin", "hair", "women", "men health"]
+  if (has(["tablet", "tablets"]) && has(healthTerms)) return dealCategories.find((item) => item.slug === "beauty-personal-care")!
+  if (has(["vitamin", "calcium", "collagen", "capsule", "supplement", "medicine", "biotin", "health", "protein", "omega 3"])) {
+    return dealCategories.find((item) => item.slug === "beauty-personal-care")!
+  }
+
+  // Footwear products outrank shoe-care accessories; cleaners and wipes are not footwear.
+  const shoeCare = has(["cleaner", "cleaning", "wipe", "wipes", "polish", "deodorizer", "brush", "shoe care"])
+  if (!shoeCare && has(["shoes", "shoe", "slippers", "slipper", "sandals", "sandal", "sneakers", "sneaker", "boots", "heels", "flip flop", "footwear"])) {
+    return dealCategories.find((item) => item.slug === "shoes-footwear")!
+  }
+
+  // Keep this list intentionally narrow: generic "tablet" and broad category labels
+  // must not pull supplements or unrelated electronics into Mobiles & Tech.
+  if (has(["phone", "iphone", "smartphone", "samsung", "oneplus", "redmi", "realme", "iqoo", "vivo", "oppo", "poco", "motorola", "pixel", "ipad", "android tablet"])) {
+    return dealCategories.find((item) => item.slug === "mobiles-tech")!
+  }
+
+  for (const category of dealCategories.filter((item) => !["mobiles-tech", "shoes-footwear"].includes(item.slug) && item.slug !== "others")) {
     if (category.keywords.some((term) => source.includes(term))) return category
   }
   return dealCategories[dealCategories.length - 1]
