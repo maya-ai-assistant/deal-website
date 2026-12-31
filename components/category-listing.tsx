@@ -18,6 +18,7 @@ export function CategoryListing({ slug }: { slug: string }) {
   const [discount, setDiscount] = useState(0)
   const [sort, setSort] = useState("discount")
   const [query, setQuery] = useState("")
+  const [compare, setCompare] = useState<string | null>(null)
   const category = dealCategories.find((item) => item.slug === slug)
   const categoryDeals = useMemo(() => category ? getCategoryDeals(deals, category.slug) : [], [deals, category])
   const brands = useMemo(() => getDealBrands(categoryDeals), [categoryDeals])
@@ -53,6 +54,14 @@ export function CategoryListing({ slug }: { slug: string }) {
     </section>
 
     <div className="mb-4 mt-7 flex items-center justify-between"><h2 className="text-lg font-extrabold">Deals for you</h2><span className="text-xs text-muted-foreground">{filtered.length.toLocaleString("en-IN")} results</span></div>
-    {loading ? <p className="py-12 text-center text-muted-foreground">Loading live deals…</p> : filtered.length === 0 ? <div className="rounded-2xl border border-dashed border-border py-12 text-center text-muted-foreground">No deals match these filters.</div> : <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">{filtered.map((deal) => <DealCard key={deal.id} product={deal} />)}</div>}
+    {loading ? <p className="py-12 text-center text-muted-foreground">Loading live deals…</p> : filtered.length === 0 ? <div className="rounded-2xl border border-dashed border-border py-12 text-center text-muted-foreground">No deals match these filters.</div> : <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">{filtered.map((deal) => <DealCard key={deal.id} product={deal} onCompare={setCompare} />)}</div>}
+
+    {compare && (() => {
+      const selected = categoryDeals.find((deal) => deal.id === compare)
+      if (!selected) return null
+      const words = selected.title.toLowerCase().split(/[^a-z0-9]+/).filter((word) => word.length > 2)
+      const matches = categoryDeals.filter((deal) => deal.id === selected.id || words.filter((word) => deal.title.toLowerCase().includes(word)).length >= Math.min(2, words.length)).sort((a, b) => Number(a.price) - Number(b.price))
+      return <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 p-3" role="dialog" aria-modal="true" aria-label="Compare live prices"><div className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-border bg-card p-5 shadow-2xl"><div className="mb-4 flex items-start justify-between gap-3"><div><p className="text-xs font-bold text-primary">LIVE PRICE CHECK</p><h3 className="mt-1 text-lg font-bold">{selected.title}</h3></div><button onClick={() => setCompare(null)} className="rounded-lg px-3 py-1 text-xl text-muted-foreground" aria-label="Close comparison">×</button></div><div className="space-y-2">{matches.map((item) => <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border p-3"><div><p className="font-semibold">{item.store}</p><p className="text-sm text-neon-green">{item.price.toLocaleString("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 })} · {getDealDiscount(item)}% off</p></div><a href={item.affiliate_url} target="_blank" rel="noopener noreferrer sponsored" className="text-sm font-bold text-primary">Buy Now →</a></div>)}</div><p className="mt-3 text-xs text-muted-foreground">Matches use shared words in deal titles. Verify product variants before purchase.</p></div></div>
+    })()}
   </main>
 }
