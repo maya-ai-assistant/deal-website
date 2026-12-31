@@ -71,10 +71,20 @@ export function LootSection() {
 
   useEffect(() => {
     let cancelled = false
-    fetchLiveDeals()
+    fetch("/api/deals", { cache: "no-store" })
+      .then(async (response) => {
+        const result = await response.json() as { deals?: LiveDeal[]; status?: string; error?: string }
+        if (!response.ok) {
+          throw new Error(result.status || result.error || `HTTP ${response.status}`)
+        }
+        if (!Array.isArray(result.deals)) {
+          throw new Error(result.status || "Invalid deals API response")
+        }
+        return result
+      })
       .then((result) => {
         if (!cancelled) {
-          const validDeals = result.deals.filter((deal) =>
+          const validDeals = result.deals!.filter((deal) =>
             deal && typeof deal.id === "string" &&
             typeof deal.title === "string" &&
             Number.isFinite(Number(deal.price)) &&
@@ -83,9 +93,9 @@ export function LootSection() {
           )
           setLiveDeals(validDeals)
           setFetchStatus(
-            result.status.startsWith("Loaded:")
+            result.status?.startsWith("Loaded:")
               ? `Loaded: ${validDeals.length} deals`
-              : result.status
+              : result.status || `Loaded: ${validDeals.length} deals`
           )
         }
       })
