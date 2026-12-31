@@ -26,7 +26,7 @@ function tag(block, names) {
   for (const name of names) {
     const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const match = block.match(new RegExp(`<(?:[\\w.-]+:)?${escaped}\\b[^>]*>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?${escaped}\\s*>`, "i"));
-    if (match) return decodeXml(match[1].replace(/<[^>]+>/g, " ").replace(/\\s+/g, " "));
+    if (match) return decodeXml(match[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " "));
   }
   return "";
 }
@@ -40,8 +40,8 @@ function attribute(block, names) {
 }
 
 function extractPrice(text) {
-  const match = text.match(/(?:₹|INR|Rs\\.?|\\$)\\s*([\\d,]+(?:\\.\\d{1,2})?)/i)
-    || text.match(/(?:price|deal price|now)\\s*[:=-]?\\s*([\\d,]+(?:\\.\\d{1,2})?)/i);
+  const match = text.match(/(?:₹|INR|Rs\.?|\$)\s*([\d,]+(?:\.\d{1,2})?)/i)
+    || text.match(/(?:price|deal price|now)\s*[:=-]?\s*([\d,]+(?:\.\d{1,2})?)/i);
   return match ? Number(match[1].replace(/,/g, "")) : null;
 }
 
@@ -54,7 +54,7 @@ function stableId(url) {
 }
 
 function parseItems(xml, feedUrl) {
-  const blocks = [...xml.matchAll(/<(item|entry)\\b[^>]*>([\\s\\S]*?)<\\/\\1>/gi)].map((m) => m[2]);
+  const blocks = [...xml.matchAll(/<(item|entry)\b[^>]*>([\s\S]*?)<\/\1>/gi)].map((m) => m[2]);
   return blocks.map((block) => {
     const title = tag(block, ["title"]);
     const link = tag(block, ["link"]) || attribute(block, ["href"]);
@@ -64,10 +64,10 @@ function parseItems(xml, feedUrl) {
     let imageUrl = tag(block, ["thumbnail", "image"]);
     if (!imageUrl) imageUrl = attribute(block, ["url"]);
     if (!imageUrl) {
-      const image = block.match(/<img\\b[^>]*src=["']([^"']+)["']/i);
+      const image = block.match(/<img\b[^>]*src=["']([^"']+)["']/i);
       if (image) imageUrl = decodeXml(image[1]);
     }
-    const enclosure = block.match(/<(?:\\w+:)?enclosure\\b([^>]*)\\/?\s*>/i);
+    const enclosure = block.match(/<(?:\w+:)?enclosure\b([^>]*)\/?\s*>/i);
     if (!imageUrl && enclosure) {
       const type = attribute(enclosure[1], ["type"]);
       if (type.startsWith("image/")) imageUrl = attribute(enclosure[1], ["url"]);
@@ -77,8 +77,8 @@ function parseItems(xml, feedUrl) {
     const originalText = tag(block, ["original_price", "originalPrice", "mrp", "listPrice"]);
     const price = extractPrice(priceText) ?? extractPrice(combined);
     const originalPrice = extractPrice(originalText)
-      ?? (/(?:mrp|was|list price|original price)\\s*[:=-]?\\s*(?:₹|INR|Rs\\.?|\\$)?\\s*[\\d,]+/i.test(combined)
-        ? extractPrice(combined.match(/(?:mrp|was|list price|original price)[^\\d₹$]{0,20}(?:₹|INR|Rs\\.?|\\$)?\\s*[\\d,]+/i)?.[0] || "")
+      ?? (/(?:mrp|was|list price|original price)\s*[:=-]?\s*(?:₹|INR|Rs\.?|\$)?\s*[\d,]+/i.test(combined)
+        ? extractPrice(combined.match(/(?:mrp|was|list price|original price)[^\d₹$]{0,20}(?:₹|INR|Rs\.?|\$)?\s*[\d,]+/i)?.[0] || "")
         : null);
 
     let parsedUrl;
