@@ -48,10 +48,6 @@ export function getDealCategory(deal: Pick<LiveDeal, "title" | "category">): Dea
     return new RegExp(String.raw`\b${phrase}\b`, "i").test(raw)
   })
 
-  const healthSignals = ["vitamin", "calcium", "collagen", "capsule", "supplement", "biotin", "skin", "hair", "medicine", "omega 3"]
-  const tabletHealth = has(["tablet", "tablets"]) && has(healthSignals)
-  if (tabletHealth || has(healthSignals) || categoryIs(["health", "health-beauty", "beauty", "personal-care"])) return dealCategories.find((item) => item.slug === "beauty-skincare")!
-
   const shoeCare = has(["shoe cleaner", "shoe cleaning", "shoe wipes", "shoe polish", "shoe brush", "shoe care"])
   if (!shoeCare && has(["shoes", "shoe", "footwear", "sneaker", "sneakers", "sandal", "sandals", "slipper", "slippers", "boots", "heels", "flip flop"])) return dealCategories.find((item) => item.slug === "shoes-footwear")!
 
@@ -59,6 +55,11 @@ export function getDealCategory(deal: Pick<LiveDeal, "title" | "category">): Dea
   if (has(["helmet", "dashcam", "tyre", "wiper", "seat cover", "car charger", "car vacuum", "car perfume", "car cover", "bike cover", "bike holder", "mobile holder", "riding gloves", "automotive"])) return dealCategories.find((item) => item.slug === "auto-accessories")!
 
   if (has(["dumbbell", "yoga mat", "resistance band", "shaker", "whey protein", "gym glove", "skipping rope", "cricket", "badminton", "football", "treadmill"])) return dealCategories.find((item) => item.slug === "fitness-sports")!
+
+  const healthSignals = ["vitamin", "calcium", "collagen", "capsule", "supplement", "biotin", "skin", "hair", "medicine", "omega 3"]
+  const tabletHealth = has(["tablet", "tablets"]) && has(healthSignals)
+  if (tabletHealth || has(healthSignals) || categoryIs(["health", "health-beauty", "beauty", "personal-care"])) return dealCategories.find((item) => item.slug === "beauty-skincare")!
+
   if (has(["drone", "quadcopter", "camera", "tripod", "ring light", "led light", "strip light", "projector", "mini fan", "massager", "humidifier", "blender", "keychain", "gadget", "laser", "night lamp", "desk lamp", "smart plug", "gimbal"])) return dealCategories.find((item) => item.slug === "viral-gadgets")!
   if (has(["trimmer", "shaver", "beard", "perfume", "deodorant", "body spray", "attar", "grooming"])) return dealCategories.find((item) => item.slug === "mens-grooming")!
   if (has(["earbuds", "tws", "neckband", "headphone", "smartwatch", "bluetooth", "speaker", "boat", "noise", "fire boltt", "hammer", "boult"])) return dealCategories.find((item) => item.slug === "earbuds-watches")!
