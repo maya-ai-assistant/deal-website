@@ -105,11 +105,6 @@ function toDeal(record, stats) {
   let parsedUrl;
   try { parsedUrl = new URL(targetUrl); } catch { stats.missingOrRejectedUrl += 1; return null; }
   if (!["http:", "https:"].includes(parsedUrl.protocol)) { stats.missingOrRejectedUrl += 1; return null; }
-  if (/(^|\.)scoopdeals\.in$/i.test(parsedUrl.hostname)) {
-    stats.missingOrRejectedUrl += 1;
-    stats.scoopdealsDomainRejected += 1;
-    return null;
-  }
 
   const rawCurrency = String(firstValue(record, ["currency", "price_currency", "currency_code"]) || "").toUpperCase();
   if (rawCurrency && rawCurrency !== "INR" && rawCurrency !== "₹" && rawCurrency !== "RS") { stats.invalidCurrency += 1; return null; }
@@ -171,7 +166,6 @@ async function fetchCategories() {
 async function fetchIndianDeals() {
   const deals = [];
   const stats = { totalRawItemsFetched: 0, missingTitle: 0, missingOrRejectedUrl: 0, scoopdealsDomainRejected: 0, missingOrInvalidPrice: 0, invalidCurrency: 0, missingOrUnknownMerchant: 0 };
-  let sampleItemsLogged = 0;
   const categories = await fetchCategories();
   const seenAffiliateUrls = new Set();
 
@@ -190,11 +184,6 @@ async function fetchIndianDeals() {
 
       for (const record of records) {
         stats.totalRawItemsFetched += 1;
-        if (sampleItemsLogged < 2) {
-          console.log("Scoopdeals raw sample item " + (sampleItemsLogged + 1) + " (complete JSON):");
-          console.log(JSON.stringify(record, null, 2));
-          sampleItemsLogged += 1;
-        }
         const deal = toDeal(record, stats);
         if (deal && !seenAffiliateUrls.has(deal.affiliate_url)) {
           seenAffiliateUrls.add(deal.affiliate_url);
