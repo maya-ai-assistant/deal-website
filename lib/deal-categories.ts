@@ -48,8 +48,9 @@ export function getDealCategory(deal: Pick<LiveDeal, "title" | "category">): Dea
     return new RegExp(String.raw`\b${phrase}\b`, "i").test(raw)
   })
 
-  const healthSignals = ["tablet", "tablets", "vitamin", "calcium", "collagen", "capsule", "supplement", "biotin", "skin", "hair", "medicine", "omega 3"]
-  if (has(healthSignals) || categoryIs(["health", "health-beauty", "beauty", "personal-care"])) return dealCategories.find((item) => item.slug === "beauty-skincare")!
+  const healthSignals = ["vitamin", "calcium", "collagen", "capsule", "supplement", "biotin", "skin", "hair", "medicine", "omega 3"]
+  const tabletHealth = has(["tablet", "tablets"]) && has(healthSignals)
+  if (tabletHealth || has(healthSignals) || categoryIs(["health", "health-beauty", "beauty", "personal-care"])) return dealCategories.find((item) => item.slug === "beauty-skincare")!
 
   const shoeCare = has(["shoe cleaner", "shoe cleaning", "shoe wipes", "shoe polish", "shoe brush", "shoe care"])
   if (!shoeCare && has(["shoes", "shoe", "footwear", "sneaker", "sandal", "slipper", "boots", "heels", "flip flop"])) return dealCategories.find((item) => item.slug === "shoes-footwear")!
