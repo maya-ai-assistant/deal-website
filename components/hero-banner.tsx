@@ -44,7 +44,9 @@ export function HeroBanner() {
         onTouchStart={(event) => setTouchStart(event.touches[0]?.clientX ?? null)}
         onTouchEnd={(event) => {
           if (touchStart === null) return
-          const delta = event.changedTouches[0]?.clientX - touchStart
+          const touchEnd = event.changedTouches[0]?.clientX
+          if (touchEnd === undefined) return
+          const delta = touchEnd - touchStart
           if (delta < -45) setActive((active + 1) % slides.length)
           if (delta > 45) setActive((active - 1 + slides.length) % slides.length)
           setTouchStart(null)
