@@ -22,7 +22,7 @@ export function useLiveDeals() {
               Number.isFinite(Number(deal.price)) &&
               Number(deal.price) > 0 &&
               typeof deal.affiliate_url === "string" &&
-              /^https?:\\/\\//i.test(deal.affiliate_url)
+              /^https?:\/\//i.test(deal.affiliate_url)
             )
           : []
         if (!cancelled) setDeals(active)
