@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
 import { getAmazonSearchUrl, getFlipkartSearchUrl, getMyntraSearchUrl } from "@/lib/affiliate"
-import { fetchLiveDeals, getSupabaseConfigStatus, type LiveDeal } from "@/lib/supabase"
+import { getSupabaseConfigStatus, type LiveDeal } from "@/lib/supabase"
 
 const lootDeals = [
   {
