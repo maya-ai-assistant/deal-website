@@ -66,9 +66,10 @@ export function getDealCategory(deal: Pick<LiveDeal, "title" | "category">): Dea
   if (has(["baby", "diaper", "toy", "kids", "stroller", "puzzle", "teddy"])) return dealCategories.find((item) => item.slug === "baby-toys")!
   if (has(["phone", "iphone", "smartphone", "samsung", "oneplus", "redmi", "realme", "iqoo", "vivo", "oppo", "poco", "motorola", "pixel", "ipad", "android tablet"])) return dealCategories.find((item) => item.slug === "mobiles-tech")!
 
-  const orderedSlugs = ["men-women-fashion", "home-kitchen", "appliances", "grocery-essentials", "electronics-gadgets"]
-  for (const slug of orderedSlugs) {
-    const category = dealCategories.find((item) => item.slug === slug)!
+  for (const category of dealCategories.filter((item) =>
+    item.keywords.length > 0 &&
+    !["shoes-footwear", "auto-accessories", "fitness-sports", "beauty-skincare", "viral-gadgets"].includes(item.slug)
+  )) {
     if (categoryIs(category.keywords) || has(category.keywords)) return category
   }
   return dealCategories.find((item) => item.slug === "others")!
