@@ -5,7 +5,8 @@ const SUPABASE_URL = (process.env.SUPABASE_URL || "").trim().replace(/\/+$/, "")
 const SERVICE_KEY = (process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
 const CHANNEL_ID = "282314";
 const API_BASE = "https://scoopdeals.in/wp-json/sdh/v1";
-const FALLBACK_CATEGORIES = ["electronics", "fashion", "home", "beauty", "mobiles", "appliances", "personal-care", "kitchen", "computers", "accessories"];
+const FALLBACK_CATEGORIES = ["electronics", "fashion", "home", "beauty", "mobiles", "appliances", "personal-care", "kitchen", "computers", "accessories", "camera-photo", "tools", "home-improvement", "toy-games", "outdoors-sports", "automotive"];
+const REQUIRED_CATEGORIES = ["camera-photo", "electronics", "tools", "home-improvement", "toy-games", "outdoors-sports", "automotive"];
 const MAX_PAGES_PER_CATEGORY = 10;
 const STORE_DOMAINS = {
   "amazon.in": "Amazon", "amazon.com": "Amazon",
@@ -157,7 +158,7 @@ async function fetchCategories() {
       if (typeof row === "string") return row;
       return firstValue(row, ["slug", "category_slug", "value", "name", "id"]);
     }).filter((value) => typeof value === "string" && /^[a-z0-9-]+$/i.test(value));
-    const categories = Array.from(new Set(slugs.length ? slugs : FALLBACK_CATEGORIES));
+    const categories = Array.from(new Set([...(slugs.length ? slugs : FALLBACK_CATEGORIES), ...REQUIRED_CATEGORIES]));
     console.log("Category discovery: " + slugs.length + " API categories; syncing " + categories.length + ": " + categories.join(", "));
     return categories;
   } catch (error) {
