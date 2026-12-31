@@ -41,11 +41,11 @@ export function getDealCategory(deal: Pick<LiveDeal, "title" | "category">): Dea
   const source = (raw + " " + title).replace(/[^a-z0-9]+/g, " ").trim()
   const has = (terms: string[]) => terms.some((term) => {
     const phrase = term.toLowerCase().trim().split(/\s+/).join("\\s+")
-    return new RegExp("\\b" + phrase + "\\b", "i").test(source)
+    return new RegExp(String.raw`\b${phrase}\b`, "i").test(source)
   })
   const categoryIs = (terms: string[]) => terms.some((term) => {
     const phrase = term.toLowerCase().replace(/-/g, " ").trim().split(/\s+/).join("\\s+")
-    return new RegExp("\\b" + phrase + "\\b", "i").test(raw)
+    return new RegExp(String.raw`\b${phrase}\b`, "i").test(raw)
   })
 
   const healthSignals = ["tablet", "tablets", "vitamin", "calcium", "collagen", "capsule", "supplement", "biotin", "skin", "hair", "medicine", "omega 3"]
