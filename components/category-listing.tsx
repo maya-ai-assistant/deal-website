@@ -1,0 +1,58 @@
+"use client"
+
+import Link from "next/link"
+import { useMemo, useState } from "react"
+import { ArrowLeft, Search } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { DealCard } from "@/components/deal-card"
+import { useLiveDeals, getDealDiscount } from "@/lib/use-live-deals"
+import { dealCategories, getCategoryDeals, getDealBrands, getMaxDiscount } from "@/lib/deal-categories"
+
+const stores = ["All", "Amazon", "Flipkart", "Myntra", "AJIO", "Meesho"]
+const discountOptions = [{ label: "All discounts", value: 0 }, { label: "50%+ Off", value: 50 }, { label: "70%+ Off", value: 70 }, { label: "80%+ Off", value: 80 }]
+
+export function CategoryListing({ slug }: { slug: string }) {
+  const { deals, loading } = useLiveDeals()
+  const [brand, setBrand] = useState("All")
+  const [store, setStore] = useState("All")
+  const [discount, setDiscount] = useState(0)
+  const [sort, setSort] = useState("discount")
+  const [query, setQuery] = useState("")
+  const category = dealCategories.find((item) => item.slug === slug)
+  const categoryDeals = useMemo(() => category ? getCategoryDeals(deals, category.slug) : [], [deals, category])
+  const brands = useMemo(() => getDealBrands(categoryDeals), [categoryDeals])
+  const maxDiscount = getMaxDiscount(categoryDeals)
+  const filtered = useMemo(() => {
+    const items = categoryDeals.filter((deal) => {
+      const matchesBrand = brand === "All" || deal.title.toLowerCase().includes(brand.toLowerCase())
+      const matchesStore = store === "All" || deal.store.toLowerCase().includes(store.toLowerCase())
+      const matchesDiscount = getDealDiscount(deal) >= discount
+      const matchesQuery = `${deal.title} ${deal.store}`.toLowerCase().includes(query.trim().toLowerCase())
+      return matchesBrand && matchesStore && matchesDiscount && matchesQuery
+    })
+    return items.sort((a, b) => sort === "price" ? Number(a.price) - Number(b.price) : sort === "newest" ? new Date(b.created_at).getTime() - new Date(a.created_at).getTime() : getDealDiscount(b) - getDealDiscount(a))
+  }, [categoryDeals, brand, store, discount, sort, query])
+
+  if (!category) return <main className="container mx-auto min-h-[60vh] px-4 py-12"><Link href="/" className="inline-flex items-center gap-2 text-sm font-semibold text-primary"><ArrowLeft className="h-4 w-4" /> Back to Home</Link><h1 className="mt-8 text-2xl font-bold">Category not found</h1></main>
+
+  return <main className="container mx-auto min-h-screen px-3 py-6 sm:px-4 sm:py-10">
+    <Link href="/" className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline"><ArrowLeft className="h-4 w-4" /> Back to Home</Link>
+    <header className="mt-5 rounded-3xl border border-border bg-card p-5 sm:p-8">
+      <p className="text-xs font-bold tracking-[0.18em] text-primary">SHOP BY CATEGORY</p>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-2xl font-extrabold sm:text-4xl">{category.title}</h1><p className="mt-2 text-sm text-muted-foreground">{categoryDeals.length.toLocaleString("en-IN")} live deals available</p></div>{maxDiscount > 0 && <span className="rounded-full bg-red-600 px-4 py-2 text-sm font-extrabold text-white">Up to {maxDiscount}% OFF</span>}</div>
+    </header>
+
+    <section className="mt-6 space-y-4">
+      <label className="relative block"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search within this category…" className="h-11 w-full rounded-xl border border-border bg-card pl-10 pr-4 text-sm outline-none focus:border-primary" /></label>
+      <div><p className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">Brands</p><div className="flex gap-2 overflow-x-auto pb-1">{["All", ...brands].map((item) => <button key={item} onClick={() => setBrand(item)} className={`shrink-0 rounded-full border px-3 py-2 text-xs font-semibold ${brand === item ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground"}`}>{item}</button>)}</div></div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_1fr_auto]">
+        <div><p className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">Store</p><div className="flex gap-2 overflow-x-auto pb-1">{stores.map((item) => <button key={item} onClick={() => setStore(item)} className={`shrink-0 rounded-full border px-3 py-2 text-xs font-semibold ${store === item ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground"}`}>{item}</button>)}</div></div>
+        <div><p className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">Discount</p><div className="flex gap-2 overflow-x-auto pb-1">{discountOptions.map((item) => <button key={item.value} onClick={() => setDiscount(item.value)} className={`shrink-0 rounded-full border px-3 py-2 text-xs font-semibold ${discount === item.value ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground"}`}>{item.label}</button>)}</div></div>
+        <div><p className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">Sort by</p><select value={sort} onChange={(event) => setSort(event.target.value)} className="h-9 w-full rounded-full border border-border bg-card px-3 text-xs font-semibold sm:min-w-40"><option value="discount">Biggest Discount</option><option value="price">Lowest Price</option><option value="newest">Newest</option></select></div>
+      </div>
+    </section>
+
+    <div className="mb-4 mt-7 flex items-center justify-between"><h2 className="text-lg font-extrabold">Deals for you</h2><span className="text-xs text-muted-foreground">{filtered.length.toLocaleString("en-IN")} results</span></div>
+    {loading ? <p className="py-12 text-center text-muted-foreground">Loading live deals…</p> : filtered.length === 0 ? <div className="rounded-2xl border border-dashed border-border py-12 text-center text-muted-foreground">No deals match these filters.</div> : <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">{filtered.map((deal) => <DealCard key={deal.id} product={deal} />)}</div>}
+  </main>
+}
