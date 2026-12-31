@@ -38,6 +38,7 @@ export function HeroBanner() {
 
   const deal = slides[active]
   const discount = getDealDiscount(deal)
+  const isMobileDeal = mobileTerms.some((term) => `${deal.title} ${deal.category}`.toLowerCase().includes(term))
   return (
     <section className="container mx-auto px-3 py-5 sm:px-4 sm:py-8">
       <div className="relative overflow-hidden rounded-3xl border border-border bg-gradient-to-br from-card via-card to-secondary shadow-xl"
@@ -57,7 +58,7 @@ export function HeroBanner() {
             {discount > 0 && <span className="absolute left-3 top-3 rounded-full bg-red-600 px-3 py-1 text-xs font-extrabold text-white">{discount}% OFF</span>}
           </div>
           <div className="min-w-0">
-            <span className="inline-flex items-center gap-2 rounded-full bg-red-500/15 px-3 py-1.5 text-xs font-bold tracking-wide text-red-400"><Zap className="h-3.5 w-3.5" /> LIVE MOBILE DEAL</span>
+            <span className="inline-flex items-center gap-2 rounded-full bg-red-500/15 px-3 py-1.5 text-xs font-bold tracking-wide text-red-400"><Zap className="h-3.5 w-3.5" /> {isMobileDeal ? "LIVE MOBILE DEAL" : "LIVE TOP DEAL"}</span>
             <h1 className="mt-4 line-clamp-2 text-2xl font-extrabold leading-tight text-foreground sm:text-3xl md:text-4xl">{deal.title}</h1>
             <div className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-2">
               <span className="text-3xl font-black text-neon-green sm:text-4xl">{formatDealPrice(Number(deal.price))}</span>
