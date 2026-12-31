@@ -8,7 +8,7 @@ import { dealCategories, getCategoryDeals, getMaxDiscount } from "@/lib/deal-cat
 import { DealCard } from "@/components/deal-card"
 import type { LiveDeal } from "@/lib/supabase"
 
-const featuredShelves = ["sarees-ethnic-wear", "shoes-footwear", "mobiles-tech", "electronics-gadgets", "home-kitchen"]
+const featuredShelves = ["under-199", "under-499", "loot-70", "sarees-ethnic", "earbuds-watches", "beauty-skincare", "mens-grooming", "bags-luggage", "auto-accessories", "fitness-sports", "baby-toys", "shoes-footwear", "mobiles-tech", "home-kitchen"]
 
 export function ProductGrid() {
   const { deals, loading } = useLiveDeals()
@@ -26,7 +26,12 @@ export function ProductGrid() {
     const items = getCategoryDeals(filtered, category.slug)
     const featured = [...items].filter((item) => Boolean(item.image_url)).sort((a, b) => getDealDiscount(b) - getDealDiscount(a))[0] || [...items].sort((a, b) => getDealDiscount(b) - getDealDiscount(a))[0]
     return { category, items, featured, maxDiscount: getMaxDiscount(items) }
-  }).filter((item) => item.items.length > 0)
+  }).filter((item) => item.items.length > 0).sort((a, b) => {
+    const priority = ["under-199", "under-499", "loot-70"]
+    const ai = priority.indexOf(a.category.slug)
+    const bi = priority.indexOf(b.category.slug)
+    return (ai < 0 ? 99 : ai) - (bi < 0 ? 99 : bi)
+  })
 
   const compareDeal = compare ? deals.find((deal) => deal.id === compare) : null
   const compareMatches: LiveDeal[] = compareDeal ? deals.filter((deal) => {
@@ -53,7 +58,7 @@ export function ProductGrid() {
                 {maxDiscount > 0 && <span className="absolute bottom-2 left-2 rounded-full bg-red-600 px-2 py-1 text-[10px] font-extrabold text-white">Up to {maxDiscount}% OFF</span>}
               </div>
               <h3 className="mt-2 line-clamp-2 min-h-10 text-sm font-extrabold leading-5 sm:text-base">{category.title}</h3>
-              <div className="mt-1 flex items-center justify-between gap-2"><span className="text-[11px] text-muted-foreground sm:text-xs">{items.length.toLocaleString("en-IN")} Deals</span><ArrowRight className="h-4 w-4 shrink-0 text-primary transition-transform group-hover:translate-x-1" /></div>
+              <div className="mt-1 flex items-center justify-between gap-2"><span className="text-[11px] text-muted-foreground sm:text-xs">{items.length.toLocaleString("en-IN")}+ Deals</span><ArrowRight className="h-4 w-4 shrink-0 text-primary transition-transform group-hover:translate-x-1" /></div>
             </Link>)}
           </div>
 
