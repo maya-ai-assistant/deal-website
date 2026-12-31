@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { createHash } from "node:crypto";
 
-const SUPABASE_URL = (process.env.SUPABASE_URL || "").trim().replace(/\\/+$/, "");
+const SUPABASE_URL = (process.env.SUPABASE_URL || "").trim().replace(/\/+$/, "");
 const SERVICE_KEY = (process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
 const CHANNEL_ID = "282314";
 const API_BASE = "https://scoopdeals.in/wp-json/sdh/v1";
@@ -36,9 +36,9 @@ function parseInrPrice(record, keys) {
   const text = String(raw).trim();
   // Scoopdeals India documents all deal prices in INR. Explicit non-INR markers are rejected.
   if (currency && currency !== "INR" && currency !== "₹" && currency !== "RS" && currency !== "IN") return null;
-  if (/[\\$€£]|\\b(?:USD|EUR|GBP)\\b/i.test(text)) return null;
+  if (/[\$€£]|\b(?:USD|EUR|GBP)\b/i.test(text)) return null;
 
-  const match = text.match(/(?:₹|INR|Rs\\.?\\s*)?\\s*([\\d,]+(?:\\.\\d{1,2})?)/i);
+  const match = text.match(/(?:₹|INR|Rs\.?\s*)?\s*([\d,]+(?:\.\d{1,2})?)/i);
   if (!match) return null;
   const value = Number(match[1].replace(/,/g, ""));
   return Number.isFinite(value) && value > 0 ? value : null;
@@ -46,14 +46,14 @@ function parseInrPrice(record, keys) {
 
 function normalizeStore(record, targetUrl) {
   const raw = String(firstValue(record, ["store", "merchant", "retailer", "store_name", "merchant_name"]) || "").trim();
-  const host = (() => { try { return new URL(targetUrl).hostname.toLowerCase().replace(/^www\\./, ""); } catch { return ""; } })();
+  const host = (() => { try { return new URL(targetUrl).hostname.toLowerCase().replace(/^www\./, ""); } catch { return ""; } })();
   const identity = `${raw} ${host}`.toLowerCase();
 
-  if (/amazon\\.(?:in|com)/.test(identity) || /amazon/.test(raw.toLowerCase())) return "Amazon";
-  if (/flipkart\\.com/.test(identity) || /flipkart/.test(raw.toLowerCase())) return "Flipkart";
-  if (/myntra\\.com/.test(identity) || /myntra/.test(raw.toLowerCase())) return "Myntra";
-  if (/ajio\\.com/.test(identity) || /\\bajio\\b/.test(raw.toLowerCase())) return "AJIO";
-  if (raw && !/scoopdeals|elite\\.deals/i.test(raw)) return raw.slice(0, 60);
+  if (/amazon\.(?:in|com)/.test(identity) || /amazon/.test(raw.toLowerCase())) return "Amazon";
+  if (/flipkart\.com/.test(identity) || /flipkart/.test(raw.toLowerCase())) return "Flipkart";
+  if (/myntra\.com/.test(identity) || /myntra/.test(raw.toLowerCase())) return "Myntra";
+  if (/ajio\.com/.test(identity) || /\bajio\b/.test(raw.toLowerCase())) return "AJIO";
+  if (raw && !/scoopdeals|elite\.deals/i.test(raw)) return raw.slice(0, 60);
 
   // Never display a feed/API hostname as the merchant badge.
   if (host.endsWith("amazon.in")) return "Amazon";
@@ -77,7 +77,7 @@ function unwrapRecord(payload) {
 }
 
 function toDeal(record) {
-  const title = String(firstValue(record, ["title", "name", "product_name"]) || "").replace(/\\s+/g, " ").trim();
+  const title = String(firstValue(record, ["title", "name", "product_name"]) || "").replace(/\s+/g, " ").trim();
   const targetUrl = String(firstValue(record, [
     "store_url", "product_url", "merchant_url", "affiliate_url", "outbound_url", "link", "url", "deal_url"
   ]) || "").trim();
@@ -86,7 +86,7 @@ function toDeal(record) {
   let parsedUrl;
   try { parsedUrl = new URL(targetUrl); } catch { return null; }
   if (!["http:", "https:"].includes(parsedUrl.protocol)) return null;
-  if (/scoopdeals\\.in$/i.test(parsedUrl.hostname)) return null;
+  if (/scoopdeals\.in$/i.test(parsedUrl.hostname)) return null;
 
   const price = parseInrPrice(record, ["price", "deal_price", "current_price", "sale_price"]);
   if (!price) return null;
@@ -104,7 +104,7 @@ function toDeal(record) {
     price,
     original_price: originalPrice && originalPrice > price ? originalPrice : null,
     store,
-    image_url: typeof image === "string" && /^https?:\\/\\//i.test(image) ? image : null,
+    image_url: typeof image === "string" && /^https?:\/\//i.test(image) ? image : null,
     category,
     affiliate_url: `https://linksredirect.com/?cid=${CHANNEL_ID}&source=linkkit&url=${encodeURIComponent(parsedUrl.href)}`,
     is_active: true,
