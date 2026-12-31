@@ -26,12 +26,12 @@ export async function POST(request: Request) {
 
   try {
     const response = await fetch(
-      \`\${supabaseUrl.replace(/\/$/, "")}/rest/v1/subscribers\`,
+      `${supabaseUrl.replace(/\/$/, "")}/rest/v1/subscribers`,
       {
         method: "POST",
         headers: {
           apikey: anonKey,
-          Authorization: \`Bearer \${anonKey}\`,
+          Authorization: `Bearer ${anonKey}`,
           "Content-Type": "application/json",
           Prefer: "return=minimal",
         },
