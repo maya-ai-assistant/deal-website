@@ -1,52 +1,15 @@
 #!/usr/bin/env node
 import { createHash } from "node:crypto";
 
-const SUPABASE_URL = (process.env.SUPABASE_URL || "").trim().replace(/\/+$/, "");
+const SUPABASE_URL = (process.env.SUPABASE_URL || "").trim().replace(/\\/+$/, "");
 const SERVICE_KEY = (process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
 const CHANNEL_ID = "282314";
-const DEFAULT_FEEDS = ["https://elite.deals/feed.xml"];
-const FEED_URLS = (process.env.DEALS_FEED_URLS || DEFAULT_FEEDS.join(","))
-  .split(",").map((url) => url.trim()).filter(Boolean);
+const API_BASE = "https://scoopdeals.in/wp-json/sdh/v1";
+const BROWSE_URL = `${API_BASE}/browse?sort=off`;
+const MAX_PAGES = 10;
 
 if (!SUPABASE_URL || !SERVICE_KEY) {
   throw new Error("Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY GitHub Secret.");
-}
-
-function decodeXml(value = "") {
-  return value
-    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
-    .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"').replace(/&apos;/g, "'")
-    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
-    .replace(/&#x([\da-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
-    .trim();
-}
-
-function tag(block, names) {
-  for (const name of names) {
-    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const match = block.match(new RegExp(`<(?:[\\w.-]+:)?${escaped}\\b[^>]*>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?${escaped}\\s*>`, "i"));
-    if (match) return decodeXml(match[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " "));
-  }
-  return "";
-}
-
-function attribute(block, names) {
-  for (const name of names) {
-    const match = block.match(new RegExp(`\\b${name}\\s*=\\s*["']([^"']+)["']`, "i"));
-    if (match) return decodeXml(match[1]);
-  }
-  return "";
-}
-
-function extractPrice(text) {
-  const match = text.match(/(?:₹|INR|Rs\.?|\$)\s*([\d,]+(?:\.\d{1,2})?)/i)
-    || text.match(/(?:price|deal price|now)\s*[:=-]?\s*([\d,]+(?:\.\d{1,2})?)/i);
-  return match ? Number(match[1].replace(/,/g, "")) : null;
-}
-
-function wrapCuelinks(url) {
-  return `https://linksredirect.com/?cid=${CHANNEL_ID}&source=linkkit&url=${encodeURIComponent(url)}`;
 }
 
 function stableId(url) {
@@ -57,81 +20,144 @@ function stableId(url) {
   return `${value.slice(0, 8)}-${value.slice(8, 12)}-${value.slice(12, 16)}-${value.slice(16, 20)}-${value.slice(20)}`;
 }
 
-function parseItems(xml, feedUrl) {
-  const blocks = [...xml.matchAll(/<(item|entry)\b[^>]*>([\s\S]*?)<\/\1>/gi)].map((m) => m[2]);
-  return blocks.map((block) => {
-    const title = tag(block, ["title"]);
-    const link = tag(block, ["link"]) || attribute(block, ["href"]);
-    const description = tag(block, ["encoded", "description", "summary", "content"]);
-    const combined = `${title} ${description}`;
-    const rawUrl = link || attribute(block, ["url"]);
-    let imageUrl = tag(block, ["thumbnail", "image"]);
-    if (!imageUrl) imageUrl = attribute(block, ["url"]);
-    if (!imageUrl) {
-      const image = block.match(/<img\b[^>]*src=["']([^"']+)["']/i);
-      if (image) imageUrl = decodeXml(image[1]);
-    }
-    const enclosure = block.match(/<(?:\w+:)?enclosure\b([^>]*)\/?\s*>/i);
-    if (!imageUrl && enclosure) {
-      const type = attribute(enclosure[1], ["type"]);
-      if (type.startsWith("image/")) imageUrl = attribute(enclosure[1], ["url"]);
-    }
-
-    const priceText = tag(block, ["price", "salePrice", "dealPrice"]);
-    const originalText = tag(block, ["original_price", "originalPrice", "mrp", "listPrice"]);
-    const price = extractPrice(priceText) ?? extractPrice(combined);
-    const originalPrice = extractPrice(originalText)
-      ?? (/(?:mrp|was|list price|original price)\s*[:=-]?\s*(?:₹|INR|Rs\.?|\$)?\s*[\d,]+/i.test(combined)
-        ? extractPrice(combined.match(/(?:mrp|was|list price|original price)[^\d₹$]{0,20}(?:₹|INR|Rs\.?|\$)?\s*[\d,]+/i)?.[0] || "")
-        : null);
-
-    let parsedUrl;
-    try { parsedUrl = new URL(rawUrl, feedUrl); } catch { return null; }
-    if (!/^https?:$/.test(parsedUrl.protocol) || !title || !price || !Number.isFinite(price) || price <= 0) return null;
-
-    const store = tag(block, ["store", "merchant", "brand"])
-      || (/amazon/i.test(parsedUrl.hostname) ? "Amazon" : /flipkart/i.test(parsedUrl.hostname) ? "Flipkart" : parsedUrl.hostname.replace(/^www\./, ""));
-    const category = tag(block, ["category", "subject"]) || "General";
-    const cleanTitle = title.replace(/\s+/g, " ").trim();
-    return {
-      id: stableId(parsedUrl.href),
-      title: cleanTitle,
-      price,
-      original_price: originalPrice && originalPrice > price ? originalPrice : null,
-      store,
-      image_url: imageUrl || null,
-      category,
-      affiliate_url: wrapCuelinks(parsedUrl.href),
-      is_active: true,
-    };
-  }).filter(Boolean);
+function firstValue(record, keys) {
+  for (const key of keys) {
+    const value = record?.[key];
+    if (value !== undefined && value !== null && value !== "") return value;
+  }
+  return null;
 }
 
-async function fetchText(url) {
+function parseInrPrice(record, keys) {
+  const raw = firstValue(record, keys);
+  if (raw === null) return null;
+
+  const currency = String(firstValue(record, ["currency", "price_currency", "currency_code"]) || "").toUpperCase();
+  const text = String(raw).trim();
+  // Scoopdeals India documents all deal prices in INR. Explicit non-INR markers are rejected.
+  if (currency && currency !== "INR" && currency !== "₹" && currency !== "RS" && currency !== "IN") return null;
+  if (/[\\$€£]|\\b(?:USD|EUR|GBP)\\b/i.test(text)) return null;
+
+  const match = text.match(/(?:₹|INR|Rs\\.?\\s*)?\\s*([\\d,]+(?:\\.\\d{1,2})?)/i);
+  if (!match) return null;
+  const value = Number(match[1].replace(/,/g, ""));
+  return Number.isFinite(value) && value > 0 ? value : null;
+}
+
+function normalizeStore(record, targetUrl) {
+  const raw = String(firstValue(record, ["store", "merchant", "retailer", "store_name", "merchant_name"]) || "").trim();
+  const host = (() => { try { return new URL(targetUrl).hostname.toLowerCase().replace(/^www\\./, ""); } catch { return ""; } })();
+  const identity = `${raw} ${host}`.toLowerCase();
+
+  if (/amazon\\.(?:in|com)/.test(identity) || /amazon/.test(raw.toLowerCase())) return "Amazon";
+  if (/flipkart\\.com/.test(identity) || /flipkart/.test(raw.toLowerCase())) return "Flipkart";
+  if (/myntra\\.com/.test(identity) || /myntra/.test(raw.toLowerCase())) return "Myntra";
+  if (/ajio\\.com/.test(identity) || /\\bajio\\b/.test(raw.toLowerCase())) return "AJIO";
+  if (raw && !/scoopdeals|elite\\.deals/i.test(raw)) return raw.slice(0, 60);
+
+  // Never display a feed/API hostname as the merchant badge.
+  if (host.endsWith("amazon.in")) return "Amazon";
+  if (host.endsWith("flipkart.com")) return "Flipkart";
+  if (host.endsWith("myntra.com")) return "Myntra";
+  if (host.endsWith("ajio.com")) return "AJIO";
+  return "";
+}
+
+function unwrapRecord(payload) {
+  if (Array.isArray(payload)) return payload;
+  for (const key of ["deals", "items", "results", "data"]) {
+    if (Array.isArray(payload?.[key])) return payload[key];
+    if (payload?.[key] && typeof payload[key] === "object") {
+      for (const nested of ["deals", "items", "results"]) {
+        if (Array.isArray(payload[key][nested])) return payload[key][nested];
+      }
+    }
+  }
+  return [];
+}
+
+function toDeal(record) {
+  const title = String(firstValue(record, ["title", "name", "product_name"]) || "").replace(/\\s+/g, " ").trim();
+  const targetUrl = String(firstValue(record, [
+    "store_url", "product_url", "merchant_url", "affiliate_url", "outbound_url", "link", "url", "deal_url"
+  ]) || "").trim();
+  if (!title || !targetUrl) return null;
+
+  let parsedUrl;
+  try { parsedUrl = new URL(targetUrl); } catch { return null; }
+  if (!["http:", "https:"].includes(parsedUrl.protocol)) return null;
+  if (/scoopdeals\\.in$/i.test(parsedUrl.hostname)) return null;
+
+  const price = parseInrPrice(record, ["price", "deal_price", "current_price", "sale_price"]);
+  if (!price) return null;
+
+  const store = normalizeStore(record, parsedUrl.href);
+  if (!store) return null;
+
+  const originalPrice = parseInrPrice(record, ["list_price", "original_price", "mrp", "was_price"]);
+  const image = firstValue(record, ["image_url", "image", "thumbnail", "photo"]);
+  const category = String(firstValue(record, ["category", "category_name", "category_slug"]) || "General").slice(0, 80);
+
+  return {
+    id: stableId(parsedUrl.href),
+    title,
+    price,
+    original_price: originalPrice && originalPrice > price ? originalPrice : null,
+    store,
+    image_url: typeof image === "string" && /^https?:\\/\\//i.test(image) ? image : null,
+    category,
+    affiliate_url: `https://linksredirect.com/?cid=${CHANNEL_ID}&source=linkkit&url=${encodeURIComponent(parsedUrl.href)}`,
+    is_active: true,
+  };
+}
+
+async function fetchJson(url) {
   const response = await fetch(url, {
-    headers: { "user-agent": "DealWebsiteSync/1.0 (+https://github.com/maya-ai-assistant/deal-website)", accept: "application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.8" },
+    headers: {
+      "user-agent": "DealWebsiteSync/1.0 (+https://github.com/maya-ai-assistant/deal-website)",
+      accept: "application/json",
+    },
     signal: AbortSignal.timeout(20000),
   });
-  if (!response.ok) throw new Error(`Feed HTTP ${response.status}: ${url}`);
-  return response.text();
+  if (!response.ok) throw new Error(`Scoopdeals API HTTP ${response.status}: ${url}`);
+  return response.json();
+}
+
+async function fetchIndianDeals() {
+  const deals = [];
+  const seenCursors = new Set();
+  let cursor = null;
+
+  for (let page = 0; page < MAX_PAGES; page += 1) {
+    const url = new URL(BROWSE_URL);
+    if (cursor) url.searchParams.set("cursor", cursor);
+    const payload = await fetchJson(url.href);
+    const records = unwrapRecord(payload);
+    if (!records.length) break;
+
+    for (const record of records) {
+      const deal = toDeal(record);
+      if (deal) deals.push(deal);
+    }
+
+    const nextCursor = firstValue(payload, ["next_cursor", "nextCursor"]);
+    if (!nextCursor || seenCursors.has(String(nextCursor))) break;
+    cursor = String(nextCursor);
+    seenCursors.add(cursor);
+
+    // Scoopdeals requests a gentle rate of about one request per second.
+    await new Promise((resolve) => setTimeout(resolve, 1100));
+  }
+  return deals;
 }
 
 async function main() {
-  const discovered = [];
-  for (const feedUrl of FEED_URLS) {
-    try {
-      const xml = await fetchText(feedUrl);
-      const items = parseItems(xml, feedUrl);
-      console.log(`Fetched ${items.length} usable deals from ${feedUrl}`);
-      discovered.push(...items);
-    } catch (error) {
-      console.error(`Feed failed: ${feedUrl}: ${error.message}`);
-    }
-  }
+  const discovered = await fetchIndianDeals();
+  console.log(`Fetched ${discovered.length} valid Indian INR deals from Scoopdeals API.`);
 
   const unique = [...new Map(discovered.map((deal) => [deal.affiliate_url, deal])).values()];
   if (!unique.length) {
-    console.log("No valid priced deals found; nothing to insert.");
+    console.log("No valid INR deals with a supported Indian store link found; nothing to insert.");
     return;
   }
 
