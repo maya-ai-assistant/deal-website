@@ -53,7 +53,7 @@ export function getDealCategory(deal: Pick<LiveDeal, "title" | "category">): Dea
   if (tabletHealth || has(healthSignals) || categoryIs(["health", "health-beauty", "beauty", "personal-care"])) return dealCategories.find((item) => item.slug === "beauty-skincare")!
 
   const shoeCare = has(["shoe cleaner", "shoe cleaning", "shoe wipes", "shoe polish", "shoe brush", "shoe care"])
-  if (!shoeCare && has(["shoes", "shoe", "footwear", "sneaker", "sandal", "slipper", "boots", "heels", "flip flop"])) return dealCategories.find((item) => item.slug === "shoes-footwear")!
+  if (!shoeCare && has(["shoes", "shoe", "footwear", "sneaker", "sneakers", "sandal", "sandals", "slipper", "slippers", "boots", "heels", "flip flop"])) return dealCategories.find((item) => item.slug === "shoes-footwear")!
 
   if (categoryIs(["automotive"])) return dealCategories.find((item) => item.slug === "auto-accessories")!
   if (has(["helmet", "dashcam", "tyre", "wiper", "seat cover", "car charger", "car vacuum", "car perfume", "car cover", "bike cover", "bike holder", "mobile holder", "riding gloves", "automotive"])) return dealCategories.find((item) => item.slug === "auto-accessories")!
