@@ -1,5 +1,18 @@
 name: Frontend Build
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "app/**"
+      - "components/**"
+      - "lib/**"
+      - "scripts/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "tsconfig.json"
+      - "next.config.mjs"
+      - ".github/workflows/frontend-build.yml"
   push:
     branches: [main]
     paths:
