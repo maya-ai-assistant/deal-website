@@ -8,7 +8,7 @@ import { dealCategories, getCategoryDeals, getMaxDiscount } from "@/lib/deal-cat
 import { DealCard } from "@/components/deal-card"
 import type { LiveDeal } from "@/lib/supabase"
 
-const featuredShelves = ["under-199", "under-499", "loot-70", "sarees-ethnic", "earbuds-watches", "beauty-skincare", "mens-grooming", "bags-luggage", "auto-accessories", "fitness-sports", "baby-toys", "shoes-footwear", "mobiles-tech", "home-kitchen"]
+const featuredShelves = ["under-99", "under-199", "under-499", "loot-70", "sarees-ethnic", "earbuds-watches", "beauty-skincare", "mens-grooming", "bags-luggage", "auto-accessories", "fitness-sports", "baby-toys", "viral-gadgets", "shoes-footwear", "mobiles-tech", "home-kitchen"]
 
 export function ProductGrid() {
   const { deals, loading } = useLiveDeals()
@@ -27,7 +27,7 @@ export function ProductGrid() {
     const featured = [...items].filter((item) => Boolean(item.image_url)).sort((a, b) => getDealDiscount(b) - getDealDiscount(a))[0] || [...items].sort((a, b) => getDealDiscount(b) - getDealDiscount(a))[0]
     return { category, items, featured, maxDiscount: getMaxDiscount(items) }
   }).filter((item) => item.items.length > 0).sort((a, b) => {
-    const priority = ["under-199", "under-499", "loot-70"]
+    const priority = ["under-99", "under-199", "under-499", "loot-70"]
     const ai = priority.indexOf(a.category.slug)
     const bi = priority.indexOf(b.category.slug)
     return (ai < 0 ? 99 : ai) - (bi < 0 ? 99 : bi)
