@@ -88,7 +88,7 @@ function parseItems(xml, feedUrl) {
     const store = tag(block, ["store", "merchant", "brand"])
       || (/amazon/i.test(parsedUrl.hostname) ? "Amazon" : /flipkart/i.test(parsedUrl.hostname) ? "Flipkart" : parsedUrl.hostname.replace(/^www\./, ""));
     const category = tag(block, ["category", "subject"]) || "General";
-    const cleanTitle = title.replace(/\\s+/g, " ").trim();
+    const cleanTitle = title.replace(/\s+/g, " ").trim();
     return {
       id: stableId(parsedUrl.href),
       title: cleanTitle,
