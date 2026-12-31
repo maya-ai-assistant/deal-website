@@ -36,8 +36,9 @@ export const dealCategories: DealCategory[] = [
 export function getDealCategory(deal: Pick<LiveDeal, "title" | "category">): DealCategory {
   const raw = String(deal.category || "").toLowerCase().replace(/[_/]+/g, "-")
   const title = String(deal.title || "").toLowerCase()
-  const source = `${raw} ${title}`
-  const has = (terms: string[]) => terms.some((term) => source.includes(term))
+  const source = `${raw} ${title}`.replace(/[^a-z0-9]+/g, " ").replace(/\\s+/g, " ").trim()
+  const paddedSource = ` ${source} `
+  const has = (terms: string[]) => terms.some((term) => paddedSource.includes(` ${term.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()} `))
 
   // Health supplements win over broad electronics/tablet category labels.
   const healthSignals = ["vitamin", "calcium", "collagen", "capsule", "supplement", "medicine", "biotin", "mg", "protein", "omega 3"]
