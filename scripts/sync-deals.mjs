@@ -6,7 +6,7 @@ const SERVICE_KEY = (process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
 const CHANNEL_ID = "282314";
 const API_BASE = "https://scoopdeals.in/wp-json/sdh/v1";
 const FALLBACK_CATEGORIES = ["electronics", "fashion", "home", "beauty", "mobiles", "appliances", "personal-care", "kitchen", "computers", "accessories"];
-const MAX_PAGES_PER_CATEGORY = 3;
+const MAX_PAGES_PER_CATEGORY = 10;
 const STORE_DOMAINS = {
   "amazon.in": "Amazon", "amazon.com": "Amazon",
   "flipkart.com": "Flipkart", "myntra.com": "Myntra", "ajio.com": "AJIO",
