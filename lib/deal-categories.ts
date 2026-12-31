@@ -36,7 +36,7 @@ export const dealCategories: DealCategory[] = [
 ]
 
 export function getDealCategory(deal: Pick<LiveDeal, "title" | "category">): DealCategory {
-  const raw = String(deal.category || "").toLowerCase().replace(/[_/]+/g, " ").trim()
+  const raw = String(deal.category || "").toLowerCase().replace(/[_/-]+/g, " ").trim()
   const title = String(deal.title || "").toLowerCase()
   const source = (raw + " " + title).replace(/[^a-z0-9]+/g, " ").trim()
   const has = (terms: string[]) => terms.some((term) => new RegExp("\\b" + term.toLowerCase().trim().replace(/\\s+/g, "\\s+") + "\\b", "i").test(source))
