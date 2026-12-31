@@ -14,9 +14,25 @@ export interface LiveDeal {
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
 const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
 
-export async function fetchLiveDeals(): Promise<LiveDeal[]> {
+export function getSupabaseConfigStatus() {
+  return {
+    urlSet: Boolean(SUPABASE_URL),
+    anonKeySet: Boolean(SUPABASE_ANON_KEY),
+  };
+}
+
+export interface LiveDealsFetchResult {
+  deals: LiveDeal[];
+  status: string;
+}
+
+export async function fetchLiveDeals(): Promise<LiveDealsFetchResult> {
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
-    return [];
+    const missing = [
+      !SUPABASE_URL ? "NEXT_PUBLIC_SUPABASE_URL" : "",
+      !SUPABASE_ANON_KEY ? "NEXT_PUBLIC_SUPABASE_ANON_KEY" : "",
+    ].filter(Boolean).join(", ");
+    return { deals: [], status: `Error: Missing environment variable(s): ${missing}` };
   }
 
   try {
@@ -31,9 +47,22 @@ export async function fetchLiveDeals(): Promise<LiveDeal[]> {
       }
     );
 
-    if (!res.ok) return [];
-    return await res.json();
-  } catch {
-    return [];
+    if (!res.ok) {
+      const responseText = await res.text();
+      const detail = responseText.trim();
+      return {
+        deals: [],
+        status: `Error: HTTP ${res.status}${res.statusText ? ` ${res.statusText}` : ""}${detail ? ` — ${detail}` : ""}`,
+      };
+    }
+
+    const deals = await res.json();
+    if (!Array.isArray(deals)) {
+      return { deals: [], status: "Error: Supabase response was not an array" };
+    }
+    return { deals, status: `Loaded: ${deals.length} deals` };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return { deals: [], status: `Error: ${message}` };
   }
 }
