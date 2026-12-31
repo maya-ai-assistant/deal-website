@@ -195,7 +195,8 @@ async function main() {
 
   const unique = Array.from(new Map(discovered.map((deal) => [deal.affiliate_url, deal])).values());
   if (!unique.length) {
-    console.log("No valid Indian INR deals with supported store links; nothing to insert.");
+    console.error("SYNC FAILED: 0 usable deals were parsed. Check API response fields, merchant URLs, INR price fields and category payload. No database insert was attempted.");
+    process.exitCode = 1;
     return;
   }
 
