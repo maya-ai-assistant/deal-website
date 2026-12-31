@@ -140,14 +140,21 @@ async function fetchJson(url) {
 async function fetchCategories() {
   try {
     const payload = await fetchJson(API_BASE + "/categories");
-    const rows = Array.isArray(payload) ? payload : (payload.categories || payload.data || []);
+    const rows = Array.isArray(payload) ? payload :
+      Array.isArray(payload && payload.categories) ? payload.categories :
+      Array.isArray(payload && payload.data) ? payload.data :
+      Array.isArray(payload && payload.items) ? payload.items :
+      Array.isArray(payload && payload.results) ? payload.results : [];
     const slugs = rows.map((row) => {
       if (typeof row === "string") return row;
-      return firstValue(row, ["slug", "category_slug", "value", "name"]);
+      return firstValue(row, ["slug", "category_slug", "value", "name", "id"]);
     }).filter((value) => typeof value === "string" && /^[a-z0-9-]+$/i.test(value));
-    return Array.from(new Set(slugs.length ? slugs : FALLBACK_CATEGORIES));
+    const categories = Array.from(new Set(slugs.length ? slugs : FALLBACK_CATEGORIES));
+    console.log("Category discovery: " + slugs.length + " API categories; syncing " + categories.length + ": " + categories.join(", "));
+    return categories;
   } catch (error) {
     console.warn("Category discovery failed; using configured Indian shopping categories:", error.message);
+    console.log("Fallback categories: " + FALLBACK_CATEGORIES.join(", "));
     return FALLBACK_CATEGORIES;
   }
 }
