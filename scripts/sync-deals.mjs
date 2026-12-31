@@ -5,7 +5,7 @@ const SUPABASE_URL = (process.env.SUPABASE_URL || "").trim().replace(/\/+$/, "")
 const SERVICE_KEY = (process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
 const CHANNEL_ID = "282314";
 const API_BASE = "https://scoopdeals.in/wp-json/sdh/v1";
-const CATEGORIES = ["electronics", "fashion", "home", "beauty", "mobiles", "appliances", "personal-care", "kitchen", "computers", "accessories"];
+const FALLBACK_CATEGORIES = ["electronics", "fashion", "home", "beauty", "mobiles", "appliances", "personal-care", "kitchen", "computers", "accessories"];
 const MAX_PAGES_PER_CATEGORY = 3;
 const STORE_DOMAINS = {
   "amazon.in": "Amazon", "amazon.com": "Amazon",
@@ -124,11 +124,27 @@ async function fetchJson(url) {
   return response.json();
 }
 
+async function fetchCategories() {
+  try {
+    const payload = await fetchJson(API_BASE + "/categories");
+    const rows = Array.isArray(payload) ? payload : (payload.categories || payload.data || []);
+    const slugs = rows.map((row) => {
+      if (typeof row === "string") return row;
+      return firstValue(row, ["slug", "category_slug", "value", "name"]);
+    }).filter((value) => typeof value === "string" && /^[a-z0-9-]+$/i.test(value));
+    return Array.from(new Set(slugs.length ? slugs : FALLBACK_CATEGORIES));
+  } catch (error) {
+    console.warn("Category discovery failed; using configured Indian shopping categories:", error.message);
+    return FALLBACK_CATEGORIES;
+  }
+}
+
 async function fetchIndianDeals() {
   const deals = [];
+  const categories = await fetchCategories();
   const seenAffiliateUrls = new Set();
 
-  for (const category of CATEGORIES) {
+  for (const category of categories) {
     let cursor = null;
     const seenCursors = new Set();
     for (let page = 0; page < MAX_PAGES_PER_CATEGORY; page += 1) {
