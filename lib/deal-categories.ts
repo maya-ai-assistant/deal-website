@@ -48,11 +48,10 @@ export function getMaxDiscount(deals: LiveDeal[]): number {
 }
 
 export function getDealBrands(deals: LiveDeal[]): string[] {
-  const known = ["Campus", "Puma", "Adidas", "Nike", "Bata", "Asian", "Skechers", "Reebok", "Woodland", "Libas", "Biba", "W", "Aurelia", "Jockey", "Levi's", "Roadster", "H&M", "Zara", "Allen Solly", "Peter England", "boAt", "Noise", "Fire-Boltt", "Samsung", "Apple", "OnePlus", "Redmi", "Realme", "Vivo", "Oppo", "HP", "Lenovo", "Dell", "Sony", "LG", "Philips", "Prestige", "Bajaj", "Havells", "Titan", "Fastrack", "Casio", "Wildcraft", "Skybags"]
-  const titles = deals.map((deal) => deal.title.toLowerCase())
-  return known.filter((brand) => brand.length > 2 && titles.some((title) => {
-    const escaped = brand.toLowerCase().replace(/[.*+?^${}()|[\]\\\\]/g, "\\\\  const text = deals.map((deal) => deal.title.toLowerCase()).join(" ")
-  return known.filter((brand) => text.includes(brand.toLowerCase())).slice(0, 18)")
-    return new RegExp("(^|[^a-z0-9])" + escaped + "([^a-z0-9]|$)", "i").test(title)
-  })).slice(0, 18)
+  const known = ["Campus", "Puma", "Adidas", "Nike", "Bata", "Asian", "Skechers", "Reebok", "Woodland", "Libas", "Biba", "Aurelia", "Jockey", "Levi's", "Roadster", "H&M", "Zara", "Allen Solly", "Peter England", "boAt", "Noise", "Fire-Boltt", "Samsung", "Apple", "OnePlus", "Redmi", "Realme", "Vivo", "Oppo", "Lenovo", "Dell", "Sony", "LG", "Philips", "Prestige", "Bajaj", "Havells", "Titan", "Fastrack", "Casio", "Wildcraft", "Skybags"]
+  const titles = deals.map((deal) => " " + deal.title.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim() + " ")
+  return known.filter((brand) => {
+    const needle = " " + brand.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim() + " "
+    return titles.some((title) => title.includes(needle))
+  }).slice(0, 18)
 }
