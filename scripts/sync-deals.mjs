@@ -105,7 +105,7 @@ function toDeal(record, stats) {
   let parsedUrl;
   try { parsedUrl = new URL(targetUrl); } catch { stats.missingOrRejectedUrl += 1; return null; }
   if (!["http:", "https:"].includes(parsedUrl.protocol)) { stats.missingOrRejectedUrl += 1; return null; }
-  if (/(^|\\.)scoopdeals\\.in$/i.test(parsedUrl.hostname)) {
+  if (/(^|\.)scoopdeals\.in$/i.test(parsedUrl.hostname)) {
     stats.missingOrRejectedUrl += 1;
     stats.scoopdealsDomainRejected += 1;
     return null;
