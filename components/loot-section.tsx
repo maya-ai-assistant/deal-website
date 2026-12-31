@@ -61,7 +61,9 @@ const storeCompare = [
 ]
 
 export function LootSection() {
-  const [liveDeals, setLiveDeals] = useState<LiveDeal[]>([])\n  const [fetchStatus, setFetchStatus] = useState("Loading...")\n  const supabaseConfig = getSupabaseConfigStatus()
+  const [liveDeals, setLiveDeals] = useState<LiveDeal[]>([])
+  const [fetchStatus, setFetchStatus] = useState("Loading...")
+  const supabaseConfig = getSupabaseConfigStatus()
   const [timeLeft, setTimeLeft] = useState({
     minutes: 30,
     seconds: 0,
