@@ -23,11 +23,11 @@ export async function fetchLiveDeals(): Promise<LiveDeal[]> {
     const res = await fetch(
       `${SUPABASE_URL}/rest/v1/deals?is_active=eq.true&order=created_at.desc`,
       {
+        cache: "no-store",
         headers: {
           apikey: SUPABASE_ANON_KEY,
           Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
         },
-        next: { revalidate: 60 },
       }
     );
 
