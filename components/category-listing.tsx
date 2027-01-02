@@ -19,6 +19,7 @@ export function CategoryListing({ slug }: { slug: string }) {
   const [sort, setSort] = useState("discount")
   const [query, setQuery] = useState("")
   const [compare, setCompare] = useState<string | null>(null)
+  const [visibleCount, setVisibleCount] = useState(20)
   const category = dealCategories.find((item) => item.slug === slug)
   const categoryDeals = useMemo(() => category ? getCategoryDeals(deals, category.slug) : [], [deals, category])
   const brands = useMemo(() => getDealBrands(categoryDeals), [categoryDeals])
@@ -54,7 +55,7 @@ export function CategoryListing({ slug }: { slug: string }) {
     </section>
 
     <div className="mb-4 mt-7 flex items-center justify-between"><h2 className="text-lg font-extrabold">Deals for you</h2><span className="text-xs text-muted-foreground">{filtered.length.toLocaleString("en-IN")} results</span></div>
-    {loading ? <p className="py-12 text-center text-muted-foreground">Loading live deals…</p> : filtered.length === 0 ? <div className="rounded-2xl border border-dashed border-border py-12 text-center text-muted-foreground">No deals match these filters.</div> : <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">{filtered.map((deal) => <DealCard key={deal.id} product={deal} onCompare={setCompare} />)}</div>}
+    {loading ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="Loading deals">{Array.from({ length: 8 }).map((_, index) => <div key={index} className="deal-skeleton h-52 rounded-2xl border border-border p-3"><div className="mb-3 aspect-square rounded-xl bg-white/10" /><div className="mb-2 h-3 w-4/5 rounded bg-white/10" /><div className="mb-4 h-3 w-2/3 rounded bg-white/10" /><div className="h-8 rounded-lg bg-white/10" /></div>)}</div> : filtered.length === 0 ? <div className="rounded-2xl border border-dashed border-border py-12 text-center text-muted-foreground">No deals match these filters.</div> : <><div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">{filtered.slice(0, visibleCount).map((deal) => <DealCard key={deal.id} product={deal} onCompare={setCompare} />)}</div>{filtered.length > visibleCount && <div className="mt-6 flex justify-center"><button type="button" onClick={() => setVisibleCount((count) => count + 20)} className="rounded-xl border border-primary/50 px-5 py-3 text-sm font-bold text-primary transition-colors hover:bg-primary/10">Load More Deals</button></div>}</>}
 
     {compare && (() => {
       const selected = categoryDeals.find((deal) => deal.id === compare)
