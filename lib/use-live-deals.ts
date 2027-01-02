@@ -32,8 +32,8 @@ function readCachedDeals(): LiveDeal[] {
 export function useLiveDeals() {
   // Read the cache during the first client render so returning visitors see deals
   // immediately, without waiting for the API request or an effect.
-  const [deals, setDeals] = useState<LiveDeal[]>(readCachedDeals)
-  const [loading, setLoading] = useState(() => readCachedDeals().length === 0)
+  const [deals, setDeals] = useState<LiveDeal[]>([])
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     let cancelled = false
