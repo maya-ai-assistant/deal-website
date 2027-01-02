@@ -64,8 +64,7 @@ export function ProductGrid() {
           </div>
 
           <div className="mt-9 space-y-8 sm:mt-12 sm:space-y-10">
-            let remainingDeals = visibleDealCount
-            {featuredShelves.map((slug) => {
+            {(() => { let remainingDeals = visibleDealCount; return featuredShelves.map((slug) => {
               const category = dealCategories.find((item) => item.slug === slug)
               if (!category) return null
               const allShelfDeals = [...getCategoryDeals(filtered, slug)].filter((deal) => Boolean(deal.image_url)).sort((a, b) => getDealDiscount(b) - getDealDiscount(a)).slice(0, 10)
@@ -76,7 +75,7 @@ export function ProductGrid() {
                 <div className="mb-3 flex items-center justify-between gap-3"><div><p className="text-[10px] font-bold tracking-[0.16em] text-primary">TOP PICKS</p><h3 className="text-lg font-extrabold sm:text-xl">{category.title} Deals</h3></div><Link href={`/category/${slug}`} className="flex shrink-0 items-center gap-1 text-xs font-bold text-primary hover:underline sm:text-sm">View All <ArrowRight className="h-4 w-4" /></Link></div>
                 <div className="-mx-3 flex gap-2.5 overflow-x-auto px-3 pb-3 sm:mx-0 sm:gap-4 sm:px-0">{shelfDeals.map((deal) => <DealCard key={deal.id} product={deal} onCompare={setCompare} shelf />)}</div>
               </section>
-            })}
+            })})()}
             {filtered.filter((deal) => Boolean(deal.image_url)).length > visibleDealCount && <div className="flex justify-center pt-2"><button type="button" onClick={() => setVisibleDealCount((count) => count + 20)} className="rounded-xl border border-primary/50 px-5 py-3 text-sm font-bold text-primary transition-colors hover:bg-primary/10">Load More Deals</button></div>}
           </div>
         </>}
