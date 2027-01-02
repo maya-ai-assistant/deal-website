@@ -3,41 +3,71 @@
 import { useEffect, useState } from "react"
 import type { LiveDeal } from "@/lib/supabase"
 
+const DEALS_CACHE_KEY = "deal-website:live-deals:v1"
+
+function isValidDeal(deal: unknown): deal is LiveDeal {
+  if (!deal || typeof deal !== "object") return false
+  const item = deal as Partial<LiveDeal>
+  return item.is_active === true &&
+    typeof item.id === "string" &&
+    typeof item.title === "string" &&
+    Number.isFinite(Number(item.price)) &&
+    Number(item.price) > 0 &&
+    typeof item.affiliate_url === "string" &&
+    /^https?:\\/\\//i.test(item.affiliate_url)
+}
+
+function readCachedDeals(): LiveDeal[] {
+  if (typeof window === "undefined") return []
+  try {
+    const raw = window.localStorage.getItem(DEALS_CACHE_KEY)
+    if (!raw) return []
+    const parsed: unknown = JSON.parse(raw)
+    return Array.isArray(parsed) ? parsed.filter(isValidDeal) : []
+  } catch {
+    return []
+  }
+}
+
 export function useLiveDeals() {
-  const [deals, setDeals] = useState<LiveDeal[]>([])
-  const [loading, setLoading] = useState(true)
+  // Read the cache during the first client render so returning visitors see deals
+  // immediately, without waiting for the API request or an effect.
+  const [deals, setDeals] = useState<LiveDeal[]>(readCachedDeals)
+  const [loading, setLoading] = useState(() => readCachedDeals().length === 0)
 
   useEffect(() => {
     let cancelled = false
+    let inFlight = false
+
     const load = async () => {
+      if (inFlight) return
+      inFlight = true
       try {
         const response = await fetch("/api/deals", { cache: "no-store" })
         if (!response.ok) throw new Error(`Deals API HTTP ${response.status}`)
-        const result = await response.json() as { deals?: LiveDeal[] }
-        const active = Array.isArray(result.deals)
-          ? result.deals.filter((deal) =>
-              deal && deal.is_active === true &&
-              typeof deal.id === "string" &&
-              typeof deal.title === "string" &&
-              Number.isFinite(Number(deal.price)) &&
-              Number(deal.price) > 0 &&
-              typeof deal.affiliate_url === "string" &&
-              /^https?:\/\//i.test(deal.affiliate_url)
-            )
-          : []
-        if (!cancelled) setDeals(active)
+        const result = await response.json() as { deals?: unknown }
+        const active = Array.isArray(result.deals) ? result.deals.filter(isValidDeal) : []
+        if (!cancelled) {
+          setDeals(active)
+          try {
+            window.localStorage.setItem(DEALS_CACHE_KEY, JSON.stringify(active))
+          } catch {
+            // Storage can be unavailable or full; live deals still render normally.
+          }
+        }
       } catch {
-        if (!cancelled) setDeals([])
+        // Keep cached deals visible when the network/API is temporarily unavailable.
       } finally {
+        inFlight = false
         if (!cancelled) setLoading(false)
       }
     }
 
-    load()
-    const interval = setInterval(load, 5 * 60 * 1000)
+    void load()
+    const interval = window.setInterval(() => void load(), 5 * 60 * 1000)
     return () => {
       cancelled = true
-      clearInterval(interval)
+      window.clearInterval(interval)
     }
   }, [])
 
