@@ -143,3 +143,20 @@
 ::-webkit-scrollbar-thumb:hover {
   background: oklch(0.75 0.22 45);
 }
+
+
+/* Deal-card loading placeholder */
+@keyframes deal-shimmer {
+  0% { background-position: 180% 0; }
+  100% { background-position: -80% 0; }
+}
+
+.deal-skeleton {
+  background: linear-gradient(105deg, oklch(0.13 0.01 250) 25%, oklch(0.22 0.02 250) 42%, oklch(0.13 0.01 250) 60%);
+  background-size: 220% 100%;
+  animation: deal-shimmer 1.35s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deal-skeleton { animation: none; }
+}
