@@ -14,7 +14,7 @@ function isValidDeal(deal: unknown): deal is LiveDeal {
     Number.isFinite(Number(item.price)) &&
     Number(item.price) > 0 &&
     typeof item.affiliate_url === "string" &&
-    /^https?:\\/\\//i.test(item.affiliate_url)
+    (item.affiliate_url.startsWith("https://") || item.affiliate_url.startsWith("http://"))
 }
 
 function readCachedDeals(): LiveDeal[] {
