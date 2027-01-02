@@ -15,6 +15,7 @@ export function ProductGrid() {
   const [query, setQuery] = useState("")
   const [store, setStore] = useState("All")
   const [compare, setCompare] = useState<string | null>(null)
+  const [visibleDealCount, setVisibleDealCount] = useState(20)
 
   const filtered = useMemo(() => deals.filter((deal) => {
     const matchesQuery = `${deal.title} ${deal.category} ${deal.store}`.toLowerCase().includes(query.trim().toLowerCase())
@@ -47,7 +48,7 @@ export function ProductGrid() {
 
         <div className="mb-4 flex flex-col gap-3 sm:flex-row"><label className="relative flex-1"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search deals, brands and products…" className="h-11 w-full rounded-xl border border-border bg-card pl-10 pr-4 text-sm outline-none focus:border-primary" /></label><select value={store} onChange={(event) => setStore(event.target.value)} className="h-11 rounded-xl border border-border bg-card px-3 text-sm"><option>All</option><option>Amazon</option><option>Flipkart</option><option>Myntra</option><option>AJIO</option><option>Meesho</option></select></div>
 
-        {loading && <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{Array.from({ length: 8 }).map((_, index) => <div key={index} className="h-44 animate-pulse rounded-2xl bg-card" />)}</div>}
+        {loading && <div className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="Loading deals">{Array.from({ length: 8 }).map((_, index) => <div key={index} className="deal-skeleton h-52 rounded-2xl border border-border p-3"><div className="mb-3 aspect-square rounded-xl bg-white/10" /><div className="mb-2 h-3 w-4/5 rounded bg-white/10" /><div className="mb-4 h-3 w-2/3 rounded bg-white/10" /><div className="h-8 rounded-lg bg-white/10" /></div>)}</div>}
         {!loading && folders.length === 0 && <p className="rounded-2xl border border-dashed border-border py-12 text-center text-muted-foreground">No live deals match this search yet.</p>}
 
         {!loading && folders.length > 0 && <>
@@ -63,16 +64,20 @@ export function ProductGrid() {
           </div>
 
           <div className="mt-9 space-y-8 sm:mt-12 sm:space-y-10">
+            let remainingDeals = visibleDealCount
             {featuredShelves.map((slug) => {
               const category = dealCategories.find((item) => item.slug === slug)
               if (!category) return null
-              const shelfDeals = [...getCategoryDeals(filtered, slug)].filter((deal) => Boolean(deal.image_url)).sort((a, b) => getDealDiscount(b) - getDealDiscount(a)).slice(0, 10)
+              const allShelfDeals = [...getCategoryDeals(filtered, slug)].filter((deal) => Boolean(deal.image_url)).sort((a, b) => getDealDiscount(b) - getDealDiscount(a)).slice(0, 10)
+              const shelfDeals = allShelfDeals.slice(0, Math.max(0, remainingDeals))
+              remainingDeals -= shelfDeals.length
               if (!shelfDeals.length) return null
               return <section key={slug}>
                 <div className="mb-3 flex items-center justify-between gap-3"><div><p className="text-[10px] font-bold tracking-[0.16em] text-primary">TOP PICKS</p><h3 className="text-lg font-extrabold sm:text-xl">{category.title} Deals</h3></div><Link href={`/category/${slug}`} className="flex shrink-0 items-center gap-1 text-xs font-bold text-primary hover:underline sm:text-sm">View All <ArrowRight className="h-4 w-4" /></Link></div>
                 <div className="-mx-3 flex gap-2.5 overflow-x-auto px-3 pb-3 sm:mx-0 sm:gap-4 sm:px-0">{shelfDeals.map((deal) => <DealCard key={deal.id} product={deal} onCompare={setCompare} shelf />)}</div>
               </section>
             })}
+            {filtered.filter((deal) => Boolean(deal.image_url)).length > visibleDealCount && <div className="flex justify-center pt-2"><button type="button" onClick={() => setVisibleDealCount((count) => count + 20)} className="rounded-xl border border-primary/50 px-5 py-3 text-sm font-bold text-primary transition-colors hover:bg-primary/10">Load More Deals</button></div>}
           </div>
         </>}
 
